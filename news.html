@@ -173,22 +173,37 @@
   <script>
     // 👇 1. REPLACE WITH YOUR WEBSITE'S RSS FEED URL 👇
     const RSS_URL = "https://knewsgr.com/category/bl-news/feed/";
-    
+
     // 👇 2. CATEGORY FILTER (leave "" if using a category-specific RSS URL) 👇
     const CATEGORY_FILTER = "BL NEWS";
     const MAX_ARTICLES = 5;
+
+    // 👇 3. OPTIONAL FALLBACK IMAGE URL (leave "" to hide image when missing) 👇
+    const FALLBACK_THUMB = "";
 
     const feedList = document.getElementById('feedList');
     const refreshBtn = document.getElementById('refreshBtn');
 
     function extractThumbnail(item) {
-      if (item.thumbnail) return item.thumbnail;
-      if (item.enclosure && item.enclosure.link) return item.enclosure.link;
+      const candidates = [
+        item.thumbnail,
+        item.enclosure && item.enclosure.link,
+        item.enclosure && item.enclosure.thumbnail,
+        item.media && item.media.thumbnail,
+        item.media && item.media.content
+      ].filter(Boolean);
 
-      // Fallback: grab the first <img> inside the post content if RSS doesn't separate it
-      const html = item.content || item.description || "";
+      if (candidates.length > 0) {
+        return candidates[0];
+      }
+
+      const html = `${item.content || ""} ${item.description || ""}`;
       const match = html.match(/<img[^>]+src=["']([^"']+)["']/i);
-      return match ? match[1] : null;
+      if (match && match[1]) {
+        return match[1];
+      }
+
+      return FALLBACK_THUMB || null;
     }
 
     async function loadFeed() {
@@ -227,8 +242,12 @@
           });
 
           const thumbUrl = extractThumbnail(item);
+          const fallbackAttr = FALLBACK_THUMB
+            ? `onerror="this.onerror=null; this.src='${escapeHTML(FALLBACK_THUMB)}';"`
+            : `onerror="this.style.display='none'"`;
+
           const thumbHTML = thumbUrl
-            ? `<img class="article-thumb" src="${escapeHTML(thumbUrl)}" alt="" loading="lazy" onerror="this.style.display='none'">`
+            ? `<img class="article-thumb" src="${escapeHTML(thumbUrl)}" alt="" loading="lazy" ${fallbackAttr}>`
             : '';
 
           const card = document.createElement('a');
