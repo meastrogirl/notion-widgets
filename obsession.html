@@ -78,7 +78,6 @@
       transform: translateY(-1px);
     }
 
-    /* Display View */
     .obsession-display {
       display: flex;
       gap: 14px;
@@ -156,7 +155,6 @@
       transform: scale(1.2);
     }
 
-    /* Edit Form Drawer */
     .edit-form {
       display: none;
       flex-direction: column;
@@ -207,6 +205,12 @@
       opacity: 0.9;
     }
 
+    .storage-hint {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(4px); }
       to { opacity: 1; transform: translateY(0); }
@@ -218,12 +222,145 @@
   <div class="widget-card">
     <div class="top-bar">
       <span class="badge">💖 Current Obsession</span>
-      <button class="edit-btn" id="toggleEditBtn">✎ Edit</button>
+      <button type="button" class="edit-btn" id="toggleEditBtn">✎ Edit</button>
     </div>
 
     <div class="obsession-display" id="displayArea">
-      <div class="cover-box" id="coverBox">📺</div>
+      <div class="cover-box" id="coverBox">🎀</div>
       <div class="info-box">
         <div class="category-tag" id="tagDisplay">Thai BL Series</div>
         <div class="obsession-title" id="titleDisplay">The Heart Killers</div>
-        <div class="obsession-note" id
+        <div class="obsession-note" id="noteDisplay">“Literally rewatching every single scene on loop rn.”</div>
+        <div class="hearts-row" id="heartsRow"></div>
+      </div>
+    </div>
+
+    <div class="edit-form" id="editForm">
+      <div class="input-row">
+        <input type="text" id="titleInput" class="text-input" placeholder="Title (e.g., ThamePo)" />
+        <input type="text" id="tagInput" class="text-input" placeholder="Type (e.g., Thai BL)" style="max-width: 135px;" />
+      </div>
+      <input type="text" id="noteInput" class="text-input" placeholder="Short note / why you're obsessed..." />
+      <input type="text" id="imgInput" class="text-input" placeholder="Optional poster/image URL (https://...)" />
+      <button type="button" class="save-btn" id="saveBtn">Save Obsession</button>
+      <div class="storage-hint" id="storageHint"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'notionCurrentObsessionV2';
+
+    const defaultData = {
+      title: "The Heart Killers",
+      tag: "Thai BL Series",
+      note: "Literally rewatching every single scene on loop rn.",
+      imageUrl: "",
+      hearts: 5
+    };
+
+    let storageAvailable = true;
+
+    function loadInitialData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return { ...defaultData, ...JSON.parse(raw) };
+      } catch (e) {
+        storageAvailable = false;
+      }
+      return { ...defaultData };
+    }
+
+    let data = loadInitialData();
+
+    const toggleEditBtn = document.getElementById('toggleEditBtn');
+    const editForm = document.getElementById('editForm');
+    const saveBtn = document.getElementById('saveBtn');
+    const storageHint = document.getElementById('storageHint');
+    const coverBox = document.getElementById('coverBox');
+    const tagDisplay = document.getElementById('tagDisplay');
+    const titleDisplay = document.getElementById('titleDisplay');
+    const noteDisplay = document.getElementById('noteDisplay');
+    const heartsRow = document.getElementById('heartsRow');
+
+    const titleInput = document.getElementById('titleInput');
+    const tagInput = document.getElementById('tagInput');
+    const noteInput = document.getElementById('noteInput');
+    const imgInput = document.getElementById('imgInput');
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        storageAvailable = true;
+        storageHint.textContent = "";
+      } catch (e) {
+        storageAvailable = false;
+        storageHint.textContent = "Note: Browser blocks saved storage here, so edits stay for this tab session.";
+      }
+    }
+
+    function render() {
+      tagDisplay.textContent = data.tag || "Obsession";
+      titleDisplay.textContent = data.title || "Untitled";
+      noteDisplay.textContent = data.note ? `“${data.note.replace(/^“|”$/g, '')}”` : "";
+      noteDisplay.style.display = data.note ? "block" : "none";
+
+      if (data.imageUrl && data.imageUrl.trim() !== "") {
+        coverBox.innerHTML = `<img src="${escapeHTML(data.imageUrl.trim())}" alt="" onerror="this.parentElement.innerHTML='🎀'">`;
+      } else {
+        coverBox.innerHTML = "🎀";
+      }
+
+      heartsRow.innerHTML = "";
+      for (let i = 1; i <= 5; i++) {
+        const btn = document.createElement('button');
+        btn.type = "button";
+        btn.className = "heart-btn";
+        btn.textContent = i <= data.hearts ? "🩷" : "🤍";
+        btn.title = `Rate ${i}/5`;
+        btn.onclick = () => {
+          data.hearts = i;
+          saveData();
+          render();
+        };
+        heartsRow.appendChild(btn);
+      }
+
+      titleInput.value = data.title;
+      tagInput.value = data.tag;
+      noteInput.value = data.note;
+      imgInput.value = data.imageUrl;
+    }
+
+    function escapeHTML(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    toggleEditBtn.addEventListener('click', () => {
+      const willOpen = !editForm.classList.contains('open');
+      if (willOpen) {
+        titleInput.value = data.title;
+        tagInput.value = data.tag;
+        noteInput.value = data.note;
+        imgInput.value = data.imageUrl;
+      }
+      editForm.classList.toggle('open');
+      toggleEditBtn.textContent = editForm.classList.contains('open') ? 'Close' : '✎ Edit';
+    });
+
+    saveBtn.addEventListener('click', () => {
+      data.title = titleInput.value.trim() || "Untitled";
+      data.tag = tagInput.value.trim();
+      data.note = noteInput.value.trim();
+      data.imageUrl = imgInput.value.trim();
+      saveData();
+      render();
+      editForm.classList.remove('open');
+      toggleEditBtn.textContent = '✎ Edit';
+    });
+
+    render();
+  </script>
+</body>
+</html>
