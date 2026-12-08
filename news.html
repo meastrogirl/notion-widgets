@@ -171,90 +171,74 @@
   </div>
 
   <script>
-    const RSS_URL = "https://knewsgr.com/category/bl-news/feed/";
-    const CATEGORY_FILTER = "";
+    const SITE_URL = "https://knewsgr.com";
+    const CATEGORY_SLUG = "bl-news";
     const MAX_ARTICLES = 5;
-    const FALLBACK_THUMB = "";
 
     const feedList = document.getElementById('feedList');
     const refreshBtn = document.getElementById('refreshBtn');
 
-    function extractThumbnail(item) {
-      const candidates = [
-        item.thumbnail,
-        item.enclosure && item.enclosure.link,
-        item.enclosure && item.enclosure.thumbnail,
-        item.media && item.media.thumbnail,
-        item.media && item.media.content
-      ].filter(Boolean);
-
-      if (candidates.length > 0) {
-        return candidates[0];
-      }
-
-      const html = `${item.content || ""} ${item.description || ""}`;
-      const match = html.match(/<img[^>]+src=["']([^"']+)["']/i);
-      if (match && match[1]) {
-        return match[1];
-      }
-
-      return FALLBACK_THUMB || null;
+    function decodeEntities(html) {
+      const txt = document.createElement('textarea');
+      txt.innerHTML = html;
+      return txt.value;
     }
 
     async function loadFeed() {
       feedList.innerHTML = '<div class="status-msg">Fetching BL News... 🌸</div>';
 
       try {
-        const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(RSS_URL)}`;
-        const response = await fetch(apiUrl);
-        const data = await response.json();
+        // 1. Look up the numeric ID for the "bl-news" category
+        const catRes = await fetch(`${SITE_URL}/wp-json/wp/v2/categories?slug=${CATEGORY_SLUG}`);
+        const cats = await catRes.json();
+        if (!cats.length) throw new Error('Category not found');
 
-        if (data.status !== 'ok' || !data.items) {
-          throw new Error('Feed load failed');
-        }
+        const categoryId = cats[0].id;
 
-        let items = data.items;
-        if (CATEGORY_FILTER.trim() !== "") {
-          const target = CATEGORY_FILTER.trim().toLowerCase();
-          items = items.filter(item =>
-            Array.isArray(item.categories) &&
-            item.categories.some(cat => cat.toLowerCase() === target)
-          );
-        }
+        // 2. Fetch posts in that category with embedded Featured Images (_embed)
+        const postsRes = await fetch(
+          `${SITE_URL}/wp-json/wp/v2/posts?categories=${categoryId}&per_page=${MAX_ARTICLES}&_embed`
+        );
+        const posts = await postsRes.json();
 
-        if (items.length === 0) {
-          feedList.innerHTML = `<div class="status-msg">No recent posts found. 🌷</div>`;
+        if (!posts.length) {
+          feedList.innerHTML = '<div class="status-msg">No recent posts found. 🌷</div>';
           return;
         }
 
         feedList.innerHTML = '';
 
-        items.slice(0, MAX_ARTICLES).forEach(item => {
-          const date = new Date(item.pubDate).toLocaleDateString('en-US', {
+        posts.forEach(post => {
+          const date = new Date(post.date).toLocaleDateString('en-US', {
             month: 'short',
             day: 'numeric',
             year: 'numeric'
           });
 
-          const thumbUrl = extractThumbnail(item);
-          const fallbackAttr = FALLBACK_THUMB
-            ? `onerror="this.onerror=null; this.src='${escapeHTML(FALLBACK_THUMB)}';"`
-            : `onerror="this.style.display='none'"`;
+          // Grab the real WordPress Featured Image (medium or full size)
+          const media = post._embedded && post._embedded['wp:featuredmedia'] && post._embedded['wp:featuredmedia'][0];
+          const thumbUrl = media
+            ? (media.media_details && media.media_details.sizes && media.media_details.sizes.medium
+                ? media.media_details.sizes.medium.source_url
+                : media.source_url)
+            : null;
 
           const thumbHTML = thumbUrl
-            ? `<img class="article-thumb" src="${escapeHTML(thumbUrl)}" alt="" loading="lazy" ${fallbackAttr}>`
+            ? `<img class="article-thumb" src="${thumbUrl}" alt="" loading="lazy" onerror="this.style.display='none'">`
             : '';
+
+          const cleanTitle = decodeEntities(post.title.rendered);
 
           const card = document.createElement('a');
           card.className = 'article-card';
-          card.href = item.link;
+          card.href = post.link;
           card.target = '_blank';
           card.rel = 'noopener noreferrer';
 
           card.innerHTML = `
             ${thumbHTML}
             <div class="article-body">
-              <div class="article-title">${escapeHTML(item.title)}</div>
+              <div class="article-title">${cleanTitle}</div>
               <div class="article-meta">
                 <span>${date}</span>
                 <span>Read post →</span>
@@ -267,16 +251,10 @@
       } catch (error) {
         feedList.innerHTML = `
           <div class="status-msg">
-            Couldn't load feed right now. Try Refresh or check the feed URL. 🌷
+            Couldn't load posts via WordPress API. Let me know and we can use the RSS version! 🌷
           </div>
         `;
       }
-    }
-
-    function escapeHTML(str) {
-      const div = document.createElement('div');
-      div.textContent = str;
-      return div.innerHTML;
     }
 
     refreshBtn.addEventListener('click', loadFeed);
