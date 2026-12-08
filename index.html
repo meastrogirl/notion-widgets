@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Series Watch Tracker</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-card: #fff9fb;
+      --border-soft: #f5dce6;
+      --accent-pink: #f48fb1;
+      --accent-lavender: #ce93d8;
+      --track-bg: #fce4ec;
+      --text-main: #5d4954;
+      --text-muted: #9e8693;
+      --input-bg: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Nunito', sans-serif;
+    }
+
+    body {
+      background: transparent; /* Blends seamlessly into Notion */
+      display: flex;
+      justify-content: center;
+      padding: 12px;
+      color: var(--text-main);
+    }
+
+    .widget-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-card);
+      border: 2px solid var(--border-soft);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 6px 18px rgba(244, 143, 177, 0.12);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .goal-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .goal-input {
+      width: 48px;
+      padding: 3px 6px;
+      border: 1.5px solid var(--border-soft);
+      border-radius: 10px;
+      text-align: center;
+      font-weight: 700;
+      color: var(--text-main);
+      background: var(--input-bg);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .goal-input:focus {
+      border-color: var(--accent-pink);
+    }
+
+    /* Progress Bar */
+    .progress-wrapper {
+      margin-bottom: 16px;
+    }
+
+    .progress-stats {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text-muted);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 14px;
+      background: var(--track-bg);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent-pink), var(--accent-lavender));
+      border-radius: 999px;
+      transition: width 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Add Series Form */
+    .add-form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .series-input {
+      flex: 1;
+      padding: 8px 14px;
+      border: 1.5px solid var(--border-soft);
+      border-radius: 14px;
+      font-size: 0.88rem;
+      background: var(--input-bg);
+      color: var(--text-main);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .series-input::placeholder {
+      color: #c7b4be;
+    }
+
+    .series-input:focus {
+      border-color: var(--accent-pink);
+    }
+
+    .add-btn {
+      background: var(--accent-pink);
+      color: white;
+      border: none;
+      border-radius: 14px;
+      padding: 0 14px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.2s;
+    }
+
+    .add-btn:hover {
+      background: #ec709b;
+      transform: translateY(-1px);
+    }
+
+    .add-btn:active {
+      transform: translateY(0);
+    }
+
+    /* Series Tags List */
+    .series-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      max-height: 130px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .series-list::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .series-list::-webkit-scrollbar-thumb {
+      background: var(--border-soft);
+      border-radius: 10px;
+    }
+
+    .series-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #ffffff;
+      border: 1.5px solid var(--border-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      animation: popIn 0.25s ease;
+    }
+
+    .remove-btn {
+      background: none;
+      border: none;
+      color: #ccaab9;
+      font-size: 0.95rem;
+      cursor: pointer;
+      line-height: 1;
+      padding: 0 2px;
+      transition: color 0.2s;
+    }
+
+    .remove-btn:hover {
+      color: #e57373;
+    }
+
+    .empty-msg {
+      font-size: 0.8rem;
+      color: #c7b4be;
+      font-style: italic;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="widget-card">
+    <div class="header">
+      <div class="title">🎀 Series Watchlist</div>
+      <div class="goal-controls">
+        <label for="goalInput">Yearly Goal:</label>
+        <input type="number" id="goalInput" class="goal-input" min="1" max="500" value="20" />
+      </div>
+    </div>
+
+    <div class="progress-wrapper">
+      <div class="progress-stats">
+        <span id="countText">0 / 20 series watched</span>
+        <span id="percentText">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+    <form class="add-form" id="addForm">
+      <input type="text" id="seriesInput" class="series-input" placeholder="Add a finished series..." required />
+      <button type="submit" class="add-btn">+ Add</button>
+    </form>
+
+    <div class="series-list" id="seriesList"></div>
+  </div>
+
+  <script>
+    const goalInput = document.getElementById('goalInput');
+    const countText = document.getElementById('countText');
+    const percentText = document.getElementById('percentText');
+    const progressFill = document.getElementById('progressFill');
+    const addForm = document.getElementById('addForm');
+    const seriesInput = document.getElementById('seriesInput');
+    const seriesList = document.getElementById('seriesList');
+
+    // Load saved data or set defaults
+    let goal = parseInt(localStorage.getItem('notionSeriesGoal')) || 20;
+    let watchedSeries = JSON.parse(localStorage.getItem('notionWatchedSeries')) || [];
+
+    goalInput.value = goal;
+
+    function saveData() {
+      localStorage.setItem('notionSeriesGoal', goal);
+      localStorage.setItem('notionWatchedSeries', JSON.stringify(watchedSeries));
+    }
+
+    function render() {
+      const count = watchedSeries.length;
+      const percentage = Math.min(Math.round((count / goal) * 100), 100);
+
+      countText.textContent = `${count} / ${goal} series watched`;
+      percentText.textContent = count >= goal ? `100% ✨` : `${percentage}%`;
+      progressFill.style.width = `${percentage}%`;
+
+      seriesList.innerHTML = '';
+
+      if (watchedSeries.length === 0) {
+        seriesList.innerHTML = '<span class="empty-msg">No series logged yet. Add one above! 🌸</span>';
+        return;
+      }
+
+      watchedSeries.forEach((title, index) => {
+        const tag = document.createElement('div');
+        tag.className = 'series-tag';
+        tag.innerHTML = `
+          <span>📺 ${escapeHTML(title)}</span>
+          <button class="remove-btn" title="Remove" onclick="removeSeries(${index})">×</button>
+        `;
+        seriesList.appendChild(tag);
+      });
+    }
+
+    function escapeHTML(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    window.removeSeries = function(index) {
+      watchedSeries.splice(index, 1);
+      saveData();
+      render();
+    };
+
+    goalInput.addEventListener('change', () => {
+      const val = parseInt(goalInput.value);
+      if (val && val > 0) {
+        goal = val;
+        saveData();
+        render();
+      } else {
+        goalInput.value = goal;
+      }
+    });
+
+    addForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = seriesInput.value.trim();
+      if (title) {
+        watchedSeries.unshift(title);
+        seriesInput.value = '';
+        saveData();
+        render();
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
