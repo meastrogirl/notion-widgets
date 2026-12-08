@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BL News Feed</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-card: #fff9fb;
+      --border-soft: #f5dce6;
+      --accent-pink: #f48fb1;
+      --accent-lavender: #ce93d8;
+      --pill-bg: #fce4ec;
+      --text-main: #5d4954;
+      --text-muted: #9e8693;
+      --item-bg: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Nunito', sans-serif;
+    }
+
+    body {
+      background: transparent;
+      display: flex;
+      justify-content: center;
+      padding: 12px;
+      color: var(--text-main);
+    }
+
+    .widget-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-card);
+      border: 2px solid var(--border-soft);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 6px 18px rgba(244, 143, 177, 0.12);
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .badge {
+      background: var(--pill-bg);
+      color: var(--accent-pink);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.3px;
+    }
+
+    .refresh-btn {
+      background: #ffffff;
+      border: 1.5px solid var(--border-soft);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .refresh-btn:hover {
+      border-color: var(--accent-pink);
+      color: var(--accent-pink);
+      transform: translateY(-1px);
+    }
+
+    .feed-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 260px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .feed-list::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .feed-list::-webkit-scrollbar-thumb {
+      background: var(--border-soft);
+      border-radius: 10px;
+    }
+
+    .article-card {
+      display: block;
+      text-decoration: none;
+      background: var(--item-bg);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 12px 14px;
+      transition: transform 0.15s ease, border-color 0.2s ease;
+    }
+
+    .article-card:hover {
+      border-color: var(--accent-pink);
+      transform: translateY(-2px);
+    }
+
+    .article-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 4px;
+      line-height: 1.35;
+    }
+
+    .article-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--accent-lavender);
+    }
+
+    .status-msg {
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      padding: 24px 10px;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="widget-card">
+    <div class="top-bar">
+      <span class="badge">📰 BL NEWS</span>
+      <button class="refresh-btn" id="refreshBtn">↻ Refresh</button>
+    </div>
+
+    <div class="feed-list" id="feedList">
+      <div class="status-msg">Loading BL News... ✨</div>
+    </div>
+  </div>
+
+  <script>
+    // 👇 1. REPLACE WITH YOUR WEBSITE'S RSS FEED URL 👇
+    const RSS_URL = "https://knewsgr.com/category/bl-news/feed/";
+    
+    // 👇 2. CATEGORY FILTER (leave "" if using a category-specific RSS URL) 👇
+    const CATEGORY_FILTER = "BL NEWS";
+    const MAX_ARTICLES = 5;
+
+    const feedList = document.getElementById('feedList');
+    const refreshBtn = document.getElementById('refreshBtn');
+
+    async function loadFeed() {
+      feedList.innerHTML = '<div class="status-msg">Fetching BL News... 🌸</div>';
+
+      try {
+        const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(RSS_URL)}`;
+        const response = await fetch(apiUrl);
+        const data = await response.json();
+
+        if (data.status !== 'ok' || !data.items) {
+          throw new Error('Feed load failed');
+        }
+
+        // Filter items by category (case-insensitive) if CATEGORY_FILTER is set
+        let items = data.items;
+        if (CATEGORY_FILTER.trim() !== "") {
+          const target = CATEGORY_FILTER.trim().toLowerCase();
+          items = items.filter(item =>
+            Array.isArray(item.categories) &&
+            item.categories.some(cat => cat.toLowerCase() === target)
+          );
+        }
+
+        if (items.length === 0) {
+          feedList.innerHTML = `<div class="status-msg">No recent posts found in "${CATEGORY_FILTER}". 🌷</div>`;
+          return;
+        }
+
+        feedList.innerHTML = '';
+
+        items.slice(0, MAX_ARTICLES).forEach(item => {
+          const date = new Date(item.pubDate).toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric'
+          });
+
+          const card = document.createElement('a');
+          card.className = 'article-card';
+          card.href = item.link;
+          card.target = '_blank';
+          card.rel = 'noopener noreferrer';
+
+          card.innerHTML = `
+            <div class="article-title">${escapeHTML(item.title)}</div>
+            <div class="article-meta">
+              <span>${date}</span>
+              <span>Read post →</span>
+            </div>
+          `;
+
+          feedList.appendChild(card);
+        });
+      } catch (error) {
+        feedList.innerHTML = `
+          <div class="status-msg">
+            Couldn't load feed yet! Check your <b>RSS_URL</b> in the code. 🌷
+          </div>
+        `;
+      }
+    }
+
+    function escapeHTML(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    refreshBtn.addEventListener('click', loadFeed);
+    loadFeed();
+  </script>
+</body>
+</html>
