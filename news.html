@@ -171,14 +171,9 @@
   </div>
 
   <script>
-    // 👇 1. REPLACE WITH YOUR WEBSITE'S RSS FEED URL 👇
     const RSS_URL = "https://knewsgr.com/category/bl-news/feed/";
-
-    // 👇 2. CATEGORY FILTER (leave "" if using a category-specific RSS URL) 👇
-    const CATEGORY_FILTER = "BL NEWS";
+    const CATEGORY_FILTER = "";
     const MAX_ARTICLES = 5;
-
-    // 👇 3. OPTIONAL FALLBACK IMAGE URL (leave "" to hide image when missing) 👇
     const FALLBACK_THUMB = "";
 
     const feedList = document.getElementById('feedList');
@@ -228,7 +223,7 @@
         }
 
         if (items.length === 0) {
-          feedList.innerHTML = `<div class="status-msg">No recent posts found in "${CATEGORY_FILTER}". 🌷</div>`;
+          feedList.innerHTML = `<div class="status-msg">No recent posts found. 🌷</div>`;
           return;
         }
 
@@ -272,7 +267,7 @@
       } catch (error) {
         feedList.innerHTML = `
           <div class="status-msg">
-            Couldn't load feed yet! Check your <b>RSS_URL</b> in the code. 🌷
+            Couldn't load feed right now. Try Refresh or check the feed URL. 🌷
           </div>
         `;
       }
