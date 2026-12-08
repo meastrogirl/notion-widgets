@@ -201,7 +201,7 @@
 
     <form class="add-drawer" id="addDrawer">
       <input type="text" id="newQuoteInput" class="text-input" placeholder="Paste an iconic quote..." required />
-      <input type="text" id="newSourceInput" class="text-input" placeholder="Series & Character (e.g., Pat — Bad Buddy)" required />
+      <input type="text" id="newSourceInput" class="text-input" placeholder="Character, Series (e.g., Rome, Peach and Me)" required />
       <button type="submit" class="save-btn">Save Quote</button>
     </form>
   </div>
@@ -209,48 +209,36 @@
   <script>
     const defaultQuotes = [
       {
-        text: "“Keep looking at me like that, and I’ll kiss you till you drop.”",
-        source: "Sarawat — 2gether: The Series"
+        text: "“Hey hey hey, too much Thai, bro, I'm not keeping up”",
+        source: "Rome, Peach and Me"
       },
       {
-        text: "“If we can’t be friends, then let’s not be friends.”",
-        source: "Pat — Bad Buddy"
+        text: "“Isn't it difficult enough to be born poor? And now you're gay?”",
+        source: "Uncle Jim, Moonlight Chicken"
       },
       {
-        text: "“Even if the whole world is against us, I’ll still stand right beside you.”",
-        source: "Kinn — KinnPorsche"
+        text: "“Romeo, Ai Shia, Romeo... Why are you such a jerk?”",
+        source: "Gun, My School President"
       },
       {
-        text: "“You’re my dream, Teh. The only dream I never want to wake up from.”",
-        source: "Oh-aew — I Told Sunset About You"
+        text: "“Kamsahamnidaaa”",
+        source: "Pete, KinnPorsche"
       },
       {
-        text: "“I’ll count a thousand stars with you, no matter how long it takes.”",
-        source: "Phupha — A Tale of Thousand Stars"
+        text: "“Good morning, krub”",
+        source: "Style, The Heart Killers"
       },
       {
-        text: "“If you want to capture the flag, you have to capture my heart first.”",
-        source: "Arthit — SOTUS"
+        text: "“Thame, aren't you tired?”",
+        source: "Po, ThamePo"
       },
       {
-        text: "“Why do I have to be the only one hurting when I’m the one who loves you?”",
-        source: "Third — Theory of Love"
-      },
-      {
-        text: "“Even if you can’t see the stars anymore, I’ll be the light right next to you.”",
-        source: "Mhok — Last Twilight"
-      },
-      {
-        text: "“I don’t care if you’re Hia Lian’s doll or not—I only love the real Kuea.”",
-        source: "Lian — Cutie Pie"
-      },
-      {
-        text: "“No matter how small the diner is, every night with you feels like enough.”",
-        source: "Jim — Moonlight Chicken"
+        text: "“Being single is not a serious disease. No one dies from being single.”",
+        source: "Po, Perfect 10 Liners"
       }
     ];
 
-    let quotes = JSON.parse(localStorage.getItem('notionThaiBLQuotes')) || defaultQuotes;
+    let quotes = JSON.parse(localStorage.getItem('notionThaiBLQuotesCustom')) || defaultQuotes;
     let currentIndex = Math.floor(Math.random() * quotes.length);
 
     const quoteArea = document.getElementById('quoteArea');
@@ -264,7 +252,7 @@
     const deleteBtn = document.getElementById('deleteBtn');
 
     function saveQuotes() {
-      localStorage.setItem('notionThaiBLQuotes', JSON.stringify(quotes));
+      localStorage.setItem('notionThaiBLQuotesCustom', JSON.stringify(quotes));
     }
 
     function renderQuote() {
@@ -278,7 +266,6 @@
       deleteBtn.style.display = "inline";
       if (currentIndex >= quotes.length) currentIndex = 0;
 
-      // Re-trigger fade animation
       quoteArea.style.animation = 'none';
       quoteArea.offsetHeight;
       quoteArea.style.animation = 'fadeIn 0.35s ease';
