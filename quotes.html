@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thai BL Quote Widget</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,500;0,600;0,700;1,600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-card: #fff9fb;
+      --border-soft: #f5dce6;
+      --accent-pink: #f48fb1;
+      --accent-lavender: #ce93d8;
+      --pill-bg: #fce4ec;
+      --text-main: #5d4954;
+      --text-muted: #9e8693;
+      --input-bg: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Nunito', sans-serif;
+    }
+
+    body {
+      background: transparent;
+      display: flex;
+      justify-content: center;
+      padding: 12px;
+      color: var(--text-main);
+    }
+
+    .widget-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-card);
+      border: 2px solid var(--border-soft);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 6px 18px rgba(244, 143, 177, 0.12);
+      transition: all 0.3s ease;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .badge {
+      background: var(--pill-bg);
+      color: var(--accent-pink);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.3px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      background: #ffffff;
+      border: 1.5px solid var(--border-soft);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--accent-pink);
+      color: var(--accent-pink);
+      transform: translateY(-1px);
+    }
+
+    .quote-area {
+      min-height: 82px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 4px 2px;
+      animation: fadeIn 0.35s ease;
+    }
+
+    .quote-text {
+      font-size: 0.98rem;
+      font-weight: 600;
+      font-style: italic;
+      line-height: 1.55;
+      color: var(--text-main);
+      margin-bottom: 12px;
+    }
+
+    .quote-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .quote-source {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--accent-lavender);
+    }
+
+    .delete-btn {
+      background: none;
+      border: none;
+      color: #ccaab9;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+
+    .delete-btn:hover {
+      color: #e57373;
+    }
+
+    /* Add Quote Drawer */
+    .add-drawer {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1.5px dashed var(--border-soft);
+    }
+
+    .add-drawer.open {
+      display: flex;
+    }
+
+    .text-input {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1.5px solid var(--border-soft);
+      border-radius: 12px;
+      font-size: 0.84rem;
+      background: var(--input-bg);
+      color: var(--text-main);
+      outline: none;
+    }
+
+    .text-input:focus {
+      border-color: var(--accent-pink);
+    }
+
+    .save-btn {
+      background: linear-gradient(90deg, var(--accent-pink), var(--accent-lavender));
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 7px 14px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      align-self: flex-end;
+      transition: opacity 0.2s;
+    }
+
+    .save-btn:hover {
+      opacity: 0.9;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="widget-card">
+    <div class="top-bar">
+      <span class="badge">🌸 Thai BL Quotes</span>
+      <div class="controls">
+        <button class="icon-btn" id="toggleAddBtn">+ Add</button>
+        <button class="icon-btn" id="nextBtn">✨ Next</button>
+      </div>
+    </div>
+
+    <div class="quote-area" id="quoteArea">
+      <div class="quote-text" id="quoteText"></div>
+      <div class="quote-footer">
+        <span class="quote-source" id="quoteSource"></span>
+        <button class="delete-btn" id="deleteBtn" title="Remove this quote">Remove</button>
+      </div>
+    </div>
+
+    <form class="add-drawer" id="addDrawer">
+      <input type="text" id="newQuoteInput" class="text-input" placeholder="Paste an iconic quote..." required />
+      <input type="text" id="newSourceInput" class="text-input" placeholder="Series & Character (e.g., Pat — Bad Buddy)" required />
+      <button type="submit" class="save-btn">Save Quote</button>
+    </form>
+  </div>
+
+  <script>
+    const defaultQuotes = [
+      {
+        text: "“Keep looking at me like that, and I’ll kiss you till you drop.”",
+        source: "Sarawat — 2gether: The Series"
+      },
+      {
+        text: "“If we can’t be friends, then let’s not be friends.”",
+        source: "Pat — Bad Buddy"
+      },
+      {
+        text: "“Even if the whole world is against us, I’ll still stand right beside you.”",
+        source: "Kinn — KinnPorsche"
+      },
+      {
+        text: "“You’re my dream, Teh. The only dream I never want to wake up from.”",
+        source: "Oh-aew — I Told Sunset About You"
+      },
+      {
+        text: "“I’ll count a thousand stars with you, no matter how long it takes.”",
+        source: "Phupha — A Tale of Thousand Stars"
+      },
+      {
+        text: "“If you want to capture the flag, you have to capture my heart first.”",
+        source: "Arthit — SOTUS"
+      },
+      {
+        text: "“Why do I have to be the only one hurting when I’m the one who loves you?”",
+        source: "Third — Theory of Love"
+      },
+      {
+        text: "“Even if you can’t see the stars anymore, I’ll be the light right next to you.”",
+        source: "Mhok — Last Twilight"
+      },
+      {
+        text: "“I don’t care if you’re Hia Lian’s doll or not—I only love the real Kuea.”",
+        source: "Lian — Cutie Pie"
+      },
+      {
+        text: "“No matter how small the diner is, every night with you feels like enough.”",
+        source: "Jim — Moonlight Chicken"
+      }
+    ];
+
+    let quotes = JSON.parse(localStorage.getItem('notionThaiBLQuotes')) || defaultQuotes;
+    let currentIndex = Math.floor(Math.random() * quotes.length);
+
+    const quoteArea = document.getElementById('quoteArea');
+    const quoteText = document.getElementById('quoteText');
+    const quoteSource = document.getElementById('quoteSource');
+    const nextBtn = document.getElementById('nextBtn');
+    const toggleAddBtn = document.getElementById('toggleAddBtn');
+    const addDrawer = document.getElementById('addDrawer');
+    const newQuoteInput = document.getElementById('newQuoteInput');
+    const newSourceInput = document.getElementById('newSourceInput');
+    const deleteBtn = document.getElementById('deleteBtn');
+
+    function saveQuotes() {
+      localStorage.setItem('notionThaiBLQuotes', JSON.stringify(quotes));
+    }
+
+    function renderQuote() {
+      if (quotes.length === 0) {
+        quoteText.textContent = "No quotes saved yet! Click + Add above to add your favorite line. 🌷";
+        quoteSource.textContent = "";
+        deleteBtn.style.display = "none";
+        return;
+      }
+
+      deleteBtn.style.display = "inline";
+      if (currentIndex >= quotes.length) currentIndex = 0;
+
+      // Re-trigger fade animation
+      quoteArea.style.animation = 'none';
+      quoteArea.offsetHeight;
+      quoteArea.style.animation = 'fadeIn 0.35s ease';
+
+      const current = quotes[currentIndex];
+      quoteText.textContent = current.text.startsWith('“') ? current.text : `“${current.text}”`;
+      quoteSource.textContent = `— ${current.source}`;
+    }
+
+    nextBtn.addEventListener('click', () => {
+      if (quotes.length <= 1) return;
+      let nextIndex;
+      do {
+        nextIndex = Math.floor(Math.random() * quotes.length);
+      } while (nextIndex === currentIndex);
+      currentIndex = nextIndex;
+      renderQuote();
+    });
+
+    toggleAddBtn.addEventListener('click', () => {
+      addDrawer.classList.toggle('open');
+      toggleAddBtn.textContent = addDrawer.classList.contains('open') ? 'Close' : '+ Add';
+    });
+
+    addDrawer.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = newQuoteInput.value.trim();
+      const source = newSourceInput.value.trim();
+      if (text && source) {
+        quotes.unshift({ text, source });
+        currentIndex = 0;
+        saveQuotes();
+        renderQuote();
+        newQuoteInput.value = '';
+        newSourceInput.value = '';
+        addDrawer.classList.remove('open');
+        toggleAddBtn.textContent = '+ Add';
+      }
+    });
+
+    deleteBtn.addEventListener('click', () => {
+      quotes.splice(currentIndex, 1);
+      saveQuotes();
+      renderQuote();
+    });
+
+    renderQuote();
+  </script>
+</body>
+</html>
